@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>dy_Reading Corner</title>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --accent:#e05c2a;
+  --accent-soft:rgba(224,92,42,0.10);
+  --bg:#e9d9b8;
+  --fg:#54402c;
+  --panel:rgba(255,255,255,0.32);
+  --panel-strong:rgba(255,255,255,0.52);
+  --line:rgba(0,0,0,0.10);
+  --radius:16px;
+  --ease:cubic-bezier(.22,.61,.36,1);
+}
+html, body { height:100%; font-family:"Microsoft YaHei","PingFang SC","SimSun",sans-serif; overflow:hidden; -webkit-text-size-adjust:100%; }
+body {
+  height:100%;
+  background:var(--bg);
+  color:var(--fg);
+  transition:background .35s var(--ease), color .35s var(--ease);
+  -webkit-font-smoothing:antialiased;
+}
+body.t_eye { --bg:#c7e3c7; --fg:#1f3a24; --panel:rgba(255,255,255,0.28); --panel-strong:rgba(255,255,255,0.5); --line:rgba(31,58,36,0.12); }
+body.t_day { --bg:#efece3; --fg:#333333; --panel:rgba(255,255,255,0.45); --panel-strong:rgba(255,255,255,0.7); --line:rgba(0,0,0,0.08); }
+body.t_sepia { --bg:#e9d9b8; --fg:#54402c; --panel:rgba(255,255,255,0.32); --panel-strong:rgba(255,255,255,0.52); --line:rgba(84,64,44,0.14); }
+body.t_night { --bg:#141619; --fg:#9aa3ad; --panel:rgba(255,255,255,0.06); --panel-strong:rgba(255,255,255,0.10); --line:rgba(255,255,255,0.08); }
+
+#top {
+  position:fixed; top:0; left:0; width:100%; height:58px;
+  display:flex; align-items:center; padding:0 20px;
+  background:var(--panel-strong);
+  backdrop-filter:blur(14px) saturate(1.2);
+  -webkit-backdrop-filter:blur(14px) saturate(1.2);
+  border-bottom:1px solid var(--line);
+  box-shadow:0 2px 14px rgba(0,0,0,0.06);
+  z-index:5;
+  overflow-x:auto; overflow-y:hidden;
+  scrollbar-width:none;
+}
+#top::-webkit-scrollbar { display:none; }
+#logo { font-size:20px; font-weight:700; margin-right:24px; letter-spacing:2px; color:var(--accent); white-space:nowrap; flex-shrink:0; }
+#bookName { font-size:14px; opacity:0.7; margin-left:auto; max-width:32%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; flex-shrink:0; }
+#bottom {
+  position:fixed; bottom:0; left:0; width:100%; height:64px;
+  display:flex; align-items:center; padding:0 20px;
+  background:var(--panel-strong);
+  backdrop-filter:blur(14px) saturate(1.2);
+  -webkit-backdrop-filter:blur(14px) saturate(1.2);
+  border-top:1px solid var(--line);
+  box-shadow:0 -2px 14px rgba(0,0,0,0.05);
+  z-index:5;
+}
+#wrap { position:absolute; left:0; right:0; top:58px; bottom:64px; display:flex; overflow:hidden; }
+button {
+  padding:8px 16px; font-size:14px; cursor:pointer;
+  border:1px solid var(--line); border-radius:999px;
+  margin-right:10px; font-family:inherit;
+  background:var(--panel); color:var(--fg);
+  transition:background .18s var(--ease), transform .18s var(--ease), box-shadow .18s var(--ease);
+  flex-shrink:0;
+  -webkit-tap-highlight-color:transparent;
+}
+button:hover { background:var(--panel-strong); transform:translateY(-1px); box-shadow:0 4px 12px rgba(0,0,0,0.08); }
+button:active { transform:translateY(0); }
+#bmBtn { background:var(--accent); color:#fff; border-color:var(--accent); }
+#bmBtn:hover { background:#c94e20; }
+#side {
+  width:300px; max-width:34%; display:none; flex-direction:column;
+  background:var(--panel-strong);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  border-right:1px solid var(--line);
+  overflow:hidden;
+  animation:sideIn .22s var(--ease);
+  z-index:20;
+}
+@keyframes sideIn { from { opacity:0; transform:translateX(-12px); } to { opacity:1; transform:translateX(0); } }
+#tabs { display:flex; height:46px; flex-shrink:0; border-bottom:1px solid var(--line); }
+.tab { flex:1; text-align:center; line-height:46px; cursor:pointer; font-size:14px; opacity:0.65; border-bottom:2px solid transparent; transition:all .18s var(--ease); }
+.tab:hover { opacity:1; }
+.tab.on { font-weight:700; opacity:1; color:var(--accent); border-bottom-color:var(--accent); }
+.pane { flex:1; overflow:auto; display:none; }
+.item { padding:11px 16px; cursor:pointer; font-size:14px; border-bottom:1px dashed var(--line); transition:background .16s var(--ease); }
+.item:hover { background:rgba(0,0,0,0.045); }
+.item.on { color:var(--accent); font-weight:700; background:var(--accent-soft); }
+.tip { padding:16px; font-size:13px; opacity:0.65; line-height:1.7; }
+.bmSub { font-size:12px; opacity:0.6; margin:4px 0; word-break:break-all; }
+.bmBtns span { font-size:12px; color:var(--accent); margin-right:14px; cursor:pointer; }
+.setRow { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-bottom:1px dashed var(--line); font-size:14px; }
+.setRow button { margin:0 0 0 8px; padding:4px 12px; }
+.sv { font-size:14px; font-weight:700; color:var(--accent); margin-right:10px; min-width:48px; text-align:right; }
+.setLabel { padding:14px 16px 6px; font-size:13px; opacity:0.6; }
+#themeRow { padding:8px 12px; }
+.sw {
+  display:inline-block; width:44%; height:44px; line-height:44px;
+  border-radius:12px; margin:0 2.5% 10px; text-align:center;
+  font-size:13px; cursor:pointer; border:1px solid var(--line);
+  transition:transform .16s var(--ease), border-color .16s var(--ease);
+}
+.sw:hover { transform:translateY(-2px); }
+.sw.on { border-color:var(--accent); font-weight:700; }
+.sw_eye { background:#c7e3c7; color:#1f3a24; }
+.sw_day { background:#fbf9f3; color:#555; }
+.sw_sepia { background:#f5e9cf; color:#54402c; }
+.sw_night { background:#1e2126; color:#aab2bc; }
+#reader { flex:1; overflow:auto; padding:32px 24px 72px; scroll-behavior:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y; }
+#content {
+  max-width:760px; margin:0 auto; padding:36px 44px 64px;
+  background:var(--panel);
+  border-radius:18px;
+  box-shadow:0 6px 30px rgba(0,0,0,0.07);
+  border:1px solid var(--line);
+  font-size:clamp(16px, 2.1vw, 22px);
+  line-height:1.9;
+  transition:opacity .2s var(--ease), transform .2s var(--ease);
+  will-change:opacity, transform;
+  user-select:none;
+  -webkit-user-select:none;
+}
+#content.fade { opacity:0; transform:translateY(8px); }
+#content h1 { text-align:center; font-size:1.25em; margin:0.2em 0 0.5em; letter-spacing:1px; }
+#content .sub { text-align:center; font-size:0.55em; opacity:0.4; margin-bottom:1.8em; letter-spacing:2px; }
+#content p { text-indent:2em; margin-bottom:1.05em; letter-spacing:0.3px; }
+#comicReader {
+  flex:1; overflow:auto; display:none; padding:18px 12px 72px; text-align:center;
+  -webkit-overflow-scrolling:touch; touch-action:pan-y;
+}
+#comicReader img {
+  max-width:100%; height:auto; margin:0 auto 12px; display:block;
+  border-radius:10px; box-shadow:0 4px 18px rgba(0,0,0,0.12); background:#fff;
+}
+#pgWrap { flex:1; height:6px; background:rgba(0,0,0,0.10); border-radius:99px; margin:0 16px; overflow:hidden; }
+#pgBar { height:100%; width:0; background:var(--accent); border-radius:99px; transition:width .18s var(--ease); }
+#pgText { font-size:13px; text-align:center; opacity:0.75; white-space:nowrap; margin:0 8px; flex-shrink:0; }
+#welcome {
+  position:absolute; left:0; top:0; width:100%; height:100%;
+  overflow-x:hidden; overflow-y:auto; z-index:10;
+  background:var(--bg);
+  transition:background .35s var(--ease);
+  -webkit-overflow-scrolling:touch;
+}
+#libBox {
+  width:90%; max-width:1100px; margin:28px auto 36px;
+  padding:32px 34px; border-radius:22px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  box-shadow:0 10px 40px rgba(0,0,0,0.10);
+}
+#libHead { display:flex; align-items:center; margin-bottom:20px; padding-bottom:16px; border-bottom:1px solid var(--line); }
+#libTitle { font-size:28px; font-weight:700; letter-spacing:4px; color:var(--accent); margin-right:auto; }
+#libCount { font-size:13px; opacity:0.55; margin-right:16px; }
+#libGrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:16px; }
+.book {
+  padding:18px 18px 14px; border-radius:16px;
+  border:1px solid var(--line);
+  background:var(--panel);
+  box-shadow:0 4px 16px rgba(0,0,0,0.05);
+  transition:transform .18s var(--ease), box-shadow .18s var(--ease);
+}
+.book:hover { transform:translateY(-3px); box-shadow:0 10px 26px rgba(0,0,0,0.10); }
+.bName { font-size:16px; font-weight:700; margin-bottom:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bType { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; background:var(--accent-soft); color:var(--accent); margin-bottom:8px; }
+.bProg { font-size:13px; opacity:0.8; margin-bottom:6px; }
+.bMiss { font-size:13px; color:#c0392b; margin-bottom:6px; }
+.bBar { height:6px; border-radius:99px; background:rgba(0,0,0,0.10); overflow:hidden; margin-bottom:8px; }
+.bBarIn { height:100%; background:var(--accent); border-radius:99px; }
+.bTime { font-size:12px; opacity:0.5; margin-bottom:10px; }
+.bBtns span { font-size:13px; cursor:pointer; margin-right:18px; }
+.bGo { color:var(--accent); font-weight:700; }
+.bDel { opacity:0.55; }
+.bDel:hover { opacity:1; color:#c0392b; }
+.wfoot { margin-top:24px; font-size:12px; opacity:0.5; text-align:center; line-height:1.7; }
+#toast {
+  position:fixed; bottom:88px; left:50%; transform:translateX(-50%);
+  background:rgba(0,0,0,0.78); color:#fff;
+  padding:10px 22px; border-radius:999px; display:none; z-index:99;
+  font-size:14px; box-shadow:0 6px 20px rgba(0,0,0,0.2);
+  max-width:80%; text-align:center;
+}
+::-webkit-scrollbar { width:10px; height:10px; }
+::-webkit-scrollbar-thumb { background:rgba(0,0,0,0.18); border-radius:99px; border:2px solid transparent; background-clip:content-box; }
+::-webkit-scrollbar-thumb:hover { background:rgba(0,0,0,0.30); background-clip:content-box; }
+body.t_night ::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.18); background-clip:content-box; }
+@media (max-width: 720px) {
+  #top { height:52px; padding:0 10px; padding-top:env(safe-area-inset-top); }
+  #bottom { height:56px; padding:0 8px; padding-bottom:env(safe-area-inset-bottom); }
+  #wrap { top:52px; bottom:56px; }
+  #logo { font-size:17px; margin-right:10px; letter-spacing:1px; }
+  #bookName { display:none; }
+  #top button { padding:6px 10px; font-size:12px; margin-right:6px; }
+  #bottom button { padding:6px 10px; font-size:12px; margin-right:4px; }
+  #bottom button:nth-child(1), #bottom button:nth-child(2) { display:none; }
+  #bottom button:nth-child(4), #bottom button:nth-child(5) { display:none; }
+  #pgWrap { margin:0 8px; }
+  #pgText { font-size:11px; margin:0 4px; max-width:46vw; overflow:hidden; text-overflow:ellipsis; }
+  #side { position:absolute; left:0; top:0; bottom:0; width:82%; max-width:none; box-shadow:8px 0 30px rgba(0,0,0,0.18); }
+  #reader { padding:18px 12px 56px; }
+  #content { padding:22px 18px 40px; border-radius:14px; font-size:clamp(16px, 4.6vw, 20px); line-height:1.85; }
+  #comicReader { padding:10px 6px 60px; }
+  #libBox { width:94%; padding:20px 16px; border-radius:18px; }
+  #libTitle { font-size:22px; letter-spacing:2px; }
+  #libHead { flex-wrap:wrap; gap:8px; }
+  #libCount { margin-right:0; }
+  #libGrid { grid-template-columns:1fr; gap:12px; }
+  .book { padding:14px 14px 10px; }
+  .bName { font-size:15px; }
+  .wfoot { font-size:11px; }
+  #toast { bottom:76px; font-size:13px; padding:8px 16px; }
+}
+</style>
+</head>
+<body class="t_sepia">
+<div id="top">
+  <span id="logo">小说阅读器</span>
+  <button onclick="goLib()">书架</button>
+  <button onclick="openDlg()">添加内容</button>
+  <button onclick="openSideTab('toc')">目录</button>
+  <button onclick="openSideTab('bm')">书签</button>
+  <button onclick="openSideTab('set')">设置</button>
+  <span id="bookName"></span>
+</div>
+<div id="wrap">
+  <div id="side">
+    <div id="tabs">
+      <div class="tab on" id="tabToc" onclick="switchTab('toc')">目录</div>
+      <div class="tab" id="tabBm" onclick="switchTab('bm')">书签</div>
+      <div class="tab" id="tabSet" onclick="switchTab('set')">设置</div>
+    </div>
+    <div class="pane" id="paneToc" style="display:block"><div id="toc"></div></div>
+    <div class="pane" id="paneBm"><div id="bms"></div></div>
+    <div class="pane" id="paneSet">
+      <div class="setRow"><span>字号</span><div><span class="sv" id="fsV"></span><button onclick="fsStep(-0.2)">－</button><button onclick="fsStep(0.2)">＋</button></div></div>
+      <div class="setRow"><span>行距</span><div><span class="sv" id="lhV"></span><button onclick="lhStep(-0.1)">－</button><button onclick="lhStep(0.1)">＋</button></div></div>
+      <div class="setRow"><span>页宽</span><div><span class="sv" id="wV"></span><button onclick="wStep(-5)">－</button><button onclick="wStep(5)">＋</button></div></div>
+      <div class="setLabel">阅读主题</div>
+      <div id="themeRow">
+        <div class="sw sw_eye" id="sw_eye" onclick="setTheme('eye')">护眼绿</div>
+        <div class="sw sw_day" id="sw_day" onclick="setTheme('day')">纸质白</div>
+        <div class="sw sw_sepia" id="sw_sepia" onclick="setTheme('sepia')">羊皮纸</div>
+        <div class="sw sw_night" id="sw_night" onclick="setTheme('night')">夜间</div>
+      </div>
+      <div class="tip" id="setInfo"></div>
+    </div>
+  </div>
+  <div id="reader"><div id="content"></div></div>
+  <div id="comicReader"></div>
+</div>
+<div id="bottom" style="display:none">
+  <button onclick="prevCh()">上一章</button>
+  <button onclick="prevPage()">上一页</button>
+  <div id="pgWrap"><div id="pgBar"></div></div>
+  <span id="pgText"></span>
+  <button onclick="nextPage()">下一页</button>
+  <button onclick="nextCh()">下一章</button>
+  <button id="bmBtn" onclick="addBookmark()">加书签</button>
+</div>
+<div id="welcome">
+  <div id="libBox">
+    <div id="libHead">
+      <span id="libTitle">书 架</span>
+      <span id="libCount"></span>
+      <button onclick="openDlg()">添加内容</button>
+    </div>
+    <div id="libGrid"></div>
+    <div class="wfoot">支持拖拽/选择：.txt、.csv、多张图片、.cbz/.zip 漫画 · 自动识别小说/漫画 · 进度书签自动保存 · 快捷键：←/→ 翻页，Shift+←/→ 切章，手机左右滑</div>
+  </div>
+</div>
+<div id="toast"></div>
+<input type="file" id="fileInput" accept=".txt,.csv,image/*,.cbz,.zip" multiple style="display:none">
+<script>
+var chapters=[], paras=[], cur=0, bookKey="", curName="", lastPath="", settings=null, saveTimer=null, curTab="toc", fileStore={};
+var animId=null;
+var idb = null;
+var currentType = "novel";
+var comicPages = [];
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function pad(n){ return n<10?"0"+n:""+n; }
+function mget(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function mset(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+
+/* ---------- IndexedDB ---------- */
+function openDB(){
+  return new Promise(function(resolve){
+    if(!window.indexedDB){ resolve(null); return; }
+    var req = indexedDB.open("dy_reader_db", 1);
+    req.onupgradeneeded = function(e){
+      var db = e.target.result;
+      if(!db.objectStoreNames.contains("handles")){ db.createObjectStore("handles"); }
+    };
+    req.onsuccess = function(e){ resolve(e.target.result); };
+    req.onerror = function(){ resolve(null); };
+  });
+}
+function idbPut(key, handle){
+  return new Promise(function(resolve){
+    if(!idb){ resolve(false); return; }
+    try{
+      var tx = idb.transaction("handles", "readwrite");
+      tx.objectStore("handles").put(handle, key);
+      tx.oncomplete = function(){ resolve(true); };
+      tx.onerror = function(){ resolve(false); };
+    }catch(e){ resolve(false); }
+  });
+}
+function idbGet(key){
+  return new Promise(function(resolve){
+    if(!idb){ resolve(null); return; }
+    try{
+      var tx = idb.transaction("handles", "readonly");
+      var req = tx.objectStore("handles").get(key);
+      req.onsuccess = function(){ resolve(req.result || null); };
+      req.onerror = function(){ resolve(null); };
+    }catch(e){ resolve(null); }
+  });
+}
+function idbDel(key){
+  return new Promise(function(resolve){
+    if(!idb){ resolve(false); return; }
+    try{
+      var tx = idb.transaction("handles", "readwrite");
+      tx.objectStore("handles").delete(key);
+      tx.oncomplete = function(){ resolve(true); };
+      tx.onerror = function(){ resolve(false); };
+    }catch(e){ resolve(false); }
+  });
+}
+
+function defSettings(){ return {fs:3.2, lh:1.9, theme:"sepia", w:70}; }
+function loadSettings(){
+  var o=null;
+  try{ o=JSON.parse(mget("nr_settings")); }catch(e){}
+  if(!o){ o=defSettings(); }
+  if(o.fs>=14){ o.fs=3.2; }
+  if(o.w>120){ o.w=70; }
+  if(!o.themePicked){ o.theme="sepia"; o.themePicked=true; }
+  return o;
+}
+function themeName(t){ var n={eye:"护眼绿",day:"纸质白",sepia:"羊皮纸",night:"夜间模式"}; return n[t]||t; }
+function layoutFix(){
+  var t=$("top"), b=$("bottom"), w=$("wrap");
+  if(t&&b&&w){ w.style.top=t.offsetHeight+"px"; w.style.bottom=b.offsetHeight+"px"; }
+}
+function applySettings(){
+  document.body.className = "t_" + settings.theme;
+  layoutFix();
+  var vh=window.innerHeight||700;
+  var content=$("content");
+  if(window.innerWidth <= 720){
+    content.style.fontSize = "clamp(16px, " + (settings.fs*1.35) + "vw, 22px)";
+    content.style.maxWidth = "100%";
+  }else{
+    content.style.fontSize = "clamp(16px, " + (settings.fs*0.65) + "vw, " + Math.round(vh*settings.fs/100) + "px)";
+    content.style.maxWidth = settings.w <= 70 ? "760px" : (settings.w <= 85 ? "920px" : "1200px");
+  }
+  content.style.lineHeight = "" + settings.lh;
+  $("setInfo").innerHTML = "字号档位 " + settings.fs + " · 页宽档位 " + settings.w + "%";
+  var fv=$("fsV"); if(fv) fv.innerHTML = settings.fs;
+  var lv=$("lhV"); if(lv) lv.innerHTML = settings.lh;
+  var wv=$("wV"); if(wv) wv.innerHTML = settings.w + "%";
+  var i,a=["eye","day","sepia","night"],el;
+  for(i=0;i<a.length;i++){ el=$("sw_"+a[i]); if(el){ el.className="sw sw_"+a[i]+((a[i]===settings.theme)?" on":""); } }
+  mset("nr_settings", JSON.stringify(settings));
+}
+function fsStep(d){ settings.fs=Math.max(2,Math.min(6.5,Math.round((settings.fs+d)*10)/10)); applySettings(); }
+function lhStep(d){ settings.lh=Math.max(1.3,Math.min(3,Math.round((settings.lh+d)*100)/100)); applySettings(); }
+function wStep(d){ settings.w=Math.max(40,Math.min(100,settings.w+d)); applySettings(); }
+function setTheme(t){ settings.theme=t; settings.themePicked=true; applySettings(); toast("已切换主题：" + themeName(t)); }
+
+function sKey(){ return "nr_s_" + bookKey; }
+function loadState(){ var o=null; try{ o=JSON.parse(mget(sKey())); }catch(e){} if(!o){ o={}; } if(!o.bookmarks){ o.bookmarks=[]; } return o; }
+function activeScroll(){ return currentType==="comic" ? $("comicReader") : $("reader"); }
+function ratio(){ var r=activeScroll(); var m=r.scrollHeight-r.clientHeight; if(m<=0){ return 0; } return r.scrollTop/m; }
+function barPct(){
+  if(currentType==="comic"){ if(!comicPages.length){ return 0; } return Math.round(ratio()*100); }
+  if(chapters.length===0){ return 0; }
+  var p=Math.round(((cur+ratio())/chapters.length)*100); if(p>100){ p=100; } return p;
+}
+function saveState(){ if(!bookKey){ return; } var st=loadState(); st.chapter=cur; st.ratio=ratio(); mset(sKey(), JSON.stringify(st)); libUpdate(); }
+
+function libGet(){ var a=null; try{ a=JSON.parse(mget("nr_lib")); }catch(e){} if(!a){ a=[]; } return a; }
+function libSet(a){ mset("nr_lib", JSON.stringify(a)); }
+function libUpdate(){
+  if(!bookKey){ return; }
+  var a=libGet(), i, e=null;
+  for(i=0;i<a.length;i++){ if(a[i].key===bookKey){ e=a[i]; break; } }
+  if(!e){ e={key:bookKey}; a.push(e); }
+  e.name=curName; e.path=lastPath; e.type=currentType;
+  e.ch=cur; e.total = currentType==="comic" ? comicPages.length : chapters.length;
+  e.pct=barPct(); e.t=new Date().getTime();
+  a.sort(function(x,y){ return (y.t||0)-(x.t||0); });
+  libSet(a);
+}
+function fmtTime(t){ if(!t){ return ""; } var d=new Date(t); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes()); }
+
+function buildLibrary(){
+  var box=$("libGrid"); box.innerHTML="";
+  var a=libGet();
+  $("libCount").innerHTML = a.length>0 ? ("共 " + a.length + " 本") : "";
+  if(a.length===0){ var t=document.createElement("div"); t.className="tip"; t.innerHTML="书架还是空的。点右上角「添加内容」，或直接把 txt/csv/图片/cbz/zip 拖进窗口。"; box.appendChild(t); return; }
+  for(var i=0;i<a.length;i++){
+    var b=a[i];
+    var card=document.createElement("div"); card.className="book";
+    var ok=!!fileStore[b.key];
+    var typeLabel = b.type==="comic" ? "漫画" : "小说";
+    var h="<div class='bName'>"+esc(b.name)+"</div><div class='bType'>"+typeLabel+"</div>";
+    if(!ok){ h+= "<div class='bMiss'>文件未载入（点击继续阅读可重新选择或授权）</div>"; }
+    else{
+      var prog = b.type==="comic" ? ("共 "+b.total+" 张图 · "+(b.pct||0)+"%") : (b.total>1?("读到 第"+(b.ch+1)+" / "+b.total+"章"):"已阅读") + " · " + (b.pct||0) + "%";
+      h += "<div class='bProg'>"+prog+"</div><div class='bBar'><div class='bBarIn' style='width:"+(b.pct||0)+"%'></div></div>";
+    }
+    h += "<div class='bTime'>" + fmtTime(b.t) + "</div>";
+    h += "<div class='bBtns'><span class='bGo' onclick='openLibBook(" + i + ")'>继续阅读</span><span class='bDel' onclick='delLibBook(" + i + ")'>移除</span></div>";
+    card.innerHTML=h;
+    box.appendChild(card);
+  }
+}
+function openLibBook(i){ var a=libGet(); if(a[i]){ openFileByKey(a[i].key, a[i].path, a[i].type); } }
+function delLibBook(i){
+  if(!confirm("把这个内容从书架移除？（不会删除原文件）")){ return; }
+  var a=libGet(); var b=a[i]; a.splice(i,1); libSet(a);
+  if(b && b.key){ idbDel(b.key); }
+  buildLibrary();
+}
+function goLib(){ saveState(); buildLibrary(); $("welcome").style.display="block"; $("bottom").style.display="none"; layoutFix(); }
+
+var chRe = /^\s*(第\s*[0-9０-９零〇一二三四五六七八九十百千万两]{1,12}\s*[章节回卷折幕篇]|序\s*章|楔\s*子|引\s*子|前\s*记|后\s*记|尾\s*声|终\s*章|番\s*外[传集]?|Chapter\s*[0-9]+)/i;
+function parseText(text){
+  text = text.replace(/^\uFEFF/, "");
+  var lines = text.split(/\r?\n/);
+  paras=[]; chapters=[];
+  var i;
+  for(i=0;i<lines.length;i++){
+    var ln = lines[i].replace(/^\s+|\s+$/g,"");
+    if(ln==="") continue;
+    if(chRe.test(ln) && chapters.length<8000){ chapters.push({title:ln, from:paras.length}); }
+    paras.push(ln);
+  }
+  if(chapters.length===0){ chapters.push({title:"正文", from:0}); }
+  else if(chapters[0].from>0){ chapters.unshift({title:"开头", from:0}); }
+}
+
+function decodeBuffer(buf){
+  var u8 = new TextDecoder("utf-8").decode(buf);
+  if(u8.indexOf("\uFFFD")>=0){
+    try{ return new TextDecoder("gbk").decode(buf); }catch(e){}
+  }
+  return u8;
+}
+function readFileObject(file, cb){
+  var reader = new FileReader();
+  reader.onload = function(e){ cb(decodeBuffer(e.target.result)); };
+  reader.readAsArrayBuffer(file);
+}
+
+/* ---------- CSV 解析 ---------- */
+function splitCSVLine(line, sep){
+  var out=[], cur="", inQ=false, i, ch;
+  for(i=0;i<line.length;i++){
+    ch=line[i];
+    if(inQ){
+      if(ch === '"'){
+        if(line[i+1] === '"'){ cur += '"'; i++; }
+        else{ inQ = false; }
+      }else{ cur += ch; }
+    }else{
+      if(ch === '"'){ inQ = true; }
+      else if(ch === sep){ out.push(cur); cur=""; }
+      else{ cur += ch; }
+    }
+  }
+  out.push(cur);
+  return out;
+}
+function guessCSVSep(firstLine){
+  var cands=[",", ";", "\t", "|"], i, best=",", bestN=0;
+  for(i=0;i<cands.length;i++){
+    var n = firstLine.split(cands[i]).length - 1;
+    if(n > bestN){ bestN = n; best = cands[i]; }
+  }
+  return best;
+}
+function parseCSV(text){
+  text = text.replace(/^\uFEFF/, "");
+  var lines = text.split(/\r?\n/).filter(function(l){ return l.replace(/\s/g,"") !== ""; });
+  if(lines.length === 0){ parseText(""); return; }
+  var sep = guessCSVSep(lines[0]);
+  var rows = [], i;
+  for(i=0;i<lines.length;i++){
+    rows.push(splitCSVLine(lines[i], sep));
+  }
+  var header = rows[0];
+  var hasHeader = false;
+  if(rows.length > 1){
+    var h0 = (header[0]||"").toLowerCase();
+    var h1 = (header[1]||"").toLowerCase();
+    if(/title|chapter|章节|标题|name/.test(h0) || /content|text|正文|内容|body/.test(h1)){
+      hasHeader = true;
+    }
+  }
+  var start = hasHeader ? 1 : 0;
+  paras=[]; chapters=[];
+  for(i=start;i<rows.length;i++){
+    var r = rows[i];
+    var title = (r[0]||"").trim();
+    var body = (r.length>1 ? r.slice(1).join(" ") : (r[0]||"")).trim();
+    if(!title && !body){ continue; }
+    if(!title){ title = "章节 " + (chapters.length+1); }
+    chapters.push({title:title, from:paras.length});
+    var bs = body.split(/\n+/);
+    for(var j=0;j<bs.length;j++){
+      var p = bs[j].trim();
+      if(p){ paras.push(p); }
+    }
+    if(paras.length === chapters[chapters.length-1].from){
+      paras.push(title);
+    }
+  }
+  if(chapters.length===0){ chapters.push({title:"正文", from:0}); }
+}
+
+/* ---------- 图片 / ZIP / CBZ ---------- */
+var IMG_RE = /\.(png|jpe?g|webp|gif|bmp|avif)$/i;
+function naturalCompare(a, b){
+  return a.localeCompare(b, undefined, {numeric:true, sensitivity:"base"});
+}
+function revokeComicUrls(){
+  var i;
+  for(i=0;i<comicPages.length;i++){
+    try{ URL.revokeObjectURL(comicPages[i]); }catch(e){}
+  }
+  comicPages = [];
+}
+function showComicFiles(files, handle, keyName){
+  revokeComicUrls();
+  var arr = [];
+  for(var i=0;i<files.length;i++){
+    if(IMG_RE.test(files[i].name)){ arr.push(files[i]); }
+  }
+  arr.sort(function(a,b){ return naturalCompare(a.name, b.name); });
+  if(arr.length === 0){ toast("没有找到图片文件"); return; }
+  currentType = "comic";
+  cur = 0;
+  bookKey = keyName;
+  curName = keyName;
+  lastPath = keyName;
+  comicPages = [];
+  for(var k=0;k<arr.length;k++){
+    comicPages.push(URL.createObjectURL(arr[k]));
+  }
+  fileStore[bookKey] = true;
+  if(handle){ idbPut(bookKey, handle); }
+  mset("nr_last", curName);
+  showReaderShell();
+  renderComic();
+  libUpdate();
+  toast("已打开漫画：" + arr.length + " 张");
+}
+function renderComic(){
+  $("reader").style.display = "none";
+  var box = $("comicReader");
+  box.style.display = "block";
+  var html = "";
+  for(var i=0;i<comicPages.length;i++){
+    html += "<img loading='lazy' src='"+comicPages[i]+"' alt='page "+(i+1)+"'>";
+  }
+  box.innerHTML = html;
+  box.scrollTop = 0;
+  var st = loadState();
+  if(st.ratio){
+    requestAnimationFrame(function(){
+      box.scrollTop = (box.scrollHeight - box.clientHeight) * st.ratio;
+      updateBar();
+    });
+  }
+  $("bookName").innerHTML = esc(curName) + "（共" + comicPages.length + "张）";
+  document.title = "dy_Reading Corner - " + curName;
+  buildToc();
+  updateBar();
+}
+function unzipComic(arrayBuffer, name){
+  if(typeof JSZip === "undefined"){ toast("JSZip 未加载"); return; }
+  var zip = new JSZip();
+  zip.loadAsync(arrayBuffer).then(function(z){
+    var names = [];
+    z.forEach(function(rel, entry){
+      if(!entry.dir && IMG_RE.test(rel)){ names.push(rel); }
+    });
+    names.sort(naturalCompare);
+    if(names.length === 0){ toast("压缩包里没有图片"); return; }
+    var results = [];
+    var chain = Promise.resolve();
+    names.forEach(function(n){
+      chain = chain.then(function(){
+        return z.file(n).async("blob").then(function(blob){
+          results.push(new File([blob], n, {type:blob.type}));
+        });
+      });
+    });
+    chain.then(function(){
+      showComicFiles(results, null, name);
+    }).catch(function(e){ toast("解压失败：" + e.message); });
+  }).catch(function(e){ toast("读取压缩包失败：" + e.message); });
+}
+function readZipFile(file){
+  var fr = new FileReader();
+  fr.onload = function(e){ unzipComic(e.target.result, file.name); };
+  fr.readAsArrayBuffer(file);
+}
+
+/* ---------- 统一入口 ---------- */
+function showReaderShell(){
+  $("welcome").style.display = "none";
+  $("bottom").style.display = "flex";
+  layoutFix();
+}
+function openFileByFile(file, handle){
+  var name = file.name || "未命名";
+  var lower = name.toLowerCase();
+  saveState();
+  if(/\.(cbz|zip)$/.test(lower)){
+    readZipFile(file);
+    return;
+  }
+  if(IMG_RE.test(lower)){
+    showComicFiles([file], handle, name);
+    return;
+  }
+  readFileObject(file, function(text){
+    currentType = "novel";
+    $("comicReader").style.display = "none";
+    $("reader").style.display = "block";
+    revokeComicUrls();
+    bookKey = name + "_" + file.size;
+    curName = name;
+    lastPath = name;
+    fileStore[bookKey] = text;
+    mset("nr_last", name);
+    if(handle){ idbPut(bookKey, handle); }
+    if(/\.csv$/.test(lower)){
+      parseCSV(text);
+    }else{
+      parseText(text);
+    }
+    buildToc(); buildBookmarks();
+    showReaderShell();
+    $("bookName").innerHTML = esc(curName) + "（共" + chapters.length + "章）";
+    document.title = "dy_Reading Corner - " + curName;
+    var st=loadState();
+    var ch=st.chapter||0; if(ch>chapters.length-1){ ch=0; }
+    render(ch, st.ratio||0, true);
+    libUpdate();
+    if(ch>0){ toast("已回到上次阅读位置：" + chapters[ch].title); }
+  });
+}
+function openFileByKey(key, path, type){
+  if(fileStore[key]){
+    if(type === "comic"){
+      toast("请重新选择漫画文件（网页版不缓存原图）");
+      openDlg();
+      return;
+    }
+    currentType = "novel";
+    $("comicReader").style.display = "none";
+    $("reader").style.display = "block";
+    parseText(fileStore[key]);
+    bookKey=key; curName=path||key; lastPath=path||key;
+    buildToc(); buildBookmarks();
+    showReaderShell();
+    $("bookName").innerHTML = esc(curName) + "（共" + chapters.length + "章）";
+    document.title = "dy_Reading Corner - " + curName;
+    var st=loadState();
+    var ch=st.chapter||0; if(ch>chapters.length-1){ ch=0; }
+    render(ch, st.ratio||0, true);
+    libUpdate();
+    return;
+  }
+  idbGet(key).then(function(handle){
+    if(!handle){ openDlg(); toast("没有找到文件授权，请重新选择"); return; }
+    var perm = handle.queryPermission ? handle.queryPermission({mode:"read"}) : Promise.resolve("granted");
+    return perm.then(function(state){
+      if(state === "granted"){ return state; }
+      if(handle.requestPermission){ return handle.requestPermission({mode:"read"}); }
+      return state;
+    }).then(function(state){
+      if(state !== "granted"){ throw new Error("permission denied"); }
+      return handle.getFile();
+    }).then(function(file){
+      openFileByFile(file, handle);
+    }).catch(function(){
+      openDlg();
+      toast("文件权限已失效，请重新选择");
+    });
+  });
+}
+
+function openDlg(){
+  if(window.showOpenFilePicker){
+    window.showOpenFilePicker({
+      multiple: true,
+      types: [{
+        description: "小说或漫画",
+        accept: {
+          "text/plain": [".txt", ".csv"],
+          "application/zip": [".zip", ".cbz"],
+          "image/*": [".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"]
+        }
+      }]
+    }).then(function(handles){
+      var chain = Promise.resolve();
+      handles.forEach(function(h, idx){
+        chain = chain.then(function(){
+          return h.getFile().then(function(file){
+            return {file:file, handle:h};
+          });
+        }).then(function(obj){
+          return openFileByFile(obj.file, obj.handle, idx === handles.length-1);
+        });
+      });
+    }).catch(function(err){
+      if(err && err.name === "AbortError"){ return; }
+      $("fileInput").click();
+    });
+  }else{
+    $("fileInput").click();
+  }
+}
+
+$("fileInput").onchange = function(e){
+  var fs = e.target.files;
+  if(!fs || fs.length === 0){ return; }
+  var arr = [];
+  for(var i=0;i<fs.length;i++){ arr.push(fs[i]); }
+  var name0 = (arr[0].name || "").toLowerCase();
+  if(arr.length > 1 && arr.every(function(f){ return IMG_RE.test(f.name); })){
+    showComicFiles(arr, null, "漫画_" + arr.length + "张_" + Date.now());
+  }else{
+    var chain = Promise.resolve();
+    arr.forEach(function(f){
+      chain = chain.then(function(){ openFileByFile(f, null); });
+    });
+  }
+  e.target.value = "";
+};
+
+function render(idx, sr, noAnim){
+  if(idx<0){ idx=0; }
+  if(idx>chapters.length-1){ idx=chapters.length-1; }
+  cur=idx;
+  var from=chapters[idx].from;
+  var to=(idx+1<chapters.length)?chapters[idx+1].from:paras.length;
+  var html="<h1>"+esc(chapters[idx].title)+"</h1>";
+  if(chapters.length>1){ html += "<div class='sub'>"+(idx+1)+" / "+chapters.length+"</div>"; }
+  var i;
+  for(i=from;i<to;i++){ if(i===from && paras[i]===chapters[idx].title){ continue; } html += "<p>"+esc(paras[i])+"</p>"; }
+  var c=$("content");
+  if(noAnim){
+    c.innerHTML=html;
+    $("reader").scrollTop=0;
+    if(sr){ requestAnimationFrame(function(){ var r=$("reader"); r.scrollTop=(r.scrollHeight-r.clientHeight)*sr; updateBar(); }); }
+    updateBar(); markToc();
+    return;
+  }
+  c.classList.add("fade");
+  setTimeout(function(){
+    c.innerHTML=html;
+    var r=$("reader"); r.scrollTop=0;
+    if(sr){ requestAnimationFrame(function(){ r.scrollTop=(r.scrollHeight-r.clientHeight)*sr; updateBar(); }); }
+    updateBar(); markToc();
+    requestAnimationFrame(function(){ c.classList.remove("fade"); });
+  }, 180);
+}
+function easeOutCubic(t){ return 1 - Math.pow(1 - t, 3); }
+function smoothScrollBy(el, delta, duration){
+  if(animId){ cancelAnimationFrame(animId); animId=null; }
+  var start=el.scrollTop, target=start+delta;
+  var max=el.scrollHeight-el.clientHeight;
+  if(target<0){ target=0; }
+  if(target>max){ target=max; }
+  var change=target-start, t0=performance.now();
+  duration=duration||260;
+  function step(now){
+    var p=Math.min(1,(now-t0)/duration);
+    el.scrollTop=start+change*easeOutCubic(p);
+    if(p<1){ animId=requestAnimationFrame(step); }else{ animId=null; }
+  }
+  animId=requestAnimationFrame(step);
+}
+function prevCh(){ saveState(); render(cur-1,0); }
+function nextCh(){ saveState(); render(cur+1,0); }
+function nextPage(){
+  if(currentType === "comic"){
+    var c=$("comicReader"); smoothScrollBy(c, c.clientHeight*0.9, 260); return;
+  }
+  if(chapters.length===0){ return; }
+  var r=$("reader"); var rest=r.scrollHeight-r.clientHeight-r.scrollTop;
+  if(rest<=6){
+    if(cur<chapters.length-1){ saveState(); render(cur+1,0); toast("进入下一章"); }
+    else{ toast("已经是最后一章的最后一页"); }
+  }else{ smoothScrollBy(r, r.clientHeight*0.92, 260); }
+}
+function prevPage(){
+  if(currentType === "comic"){
+    var c=$("comicReader"); smoothScrollBy(c, -c.clientHeight*0.9, 260); return;
+  }
+  if(chapters.length===0){ return; }
+  var r=$("reader");
+  if(r.scrollTop<=6){
+    if(cur>0){ saveState(); render(cur-1,1); toast("回到上一章末尾"); }
+    else{ toast("已经是第一章开头"); }
+  }else{ smoothScrollBy(r, -r.clientHeight*0.92, 260); }
+}
+function goCh(i){
+  if(currentType === "comic"){ return; }
+  saveState(); render(i,0);
+}
+function updateBar(){
+  if(currentType === "comic"){
+    var pct = barPct();
+    var c=$("comicReader"); var ph=c.clientHeight||1;
+    var pg=Math.floor(c.scrollTop/ph)+1; var np=Math.ceil((c.scrollHeight||1)/ph); if(np<1){ np=1; } if(pg>np){ pg=np; }
+    $("pgText").innerHTML = "漫画 · 第 "+pg+" / "+np+" 屏 · "+pct+"%";
+    $("pgBar").style.width = pct+"%";
+    return;
+  }
+  if(chapters.length===0){ $("pgText").innerHTML=""; $("pgBar").style.width="0%"; return; }
+  var pct2=barPct();
+  var r=$("reader"); var ph2=r.clientHeight||1;
+  var pg2=Math.floor(r.scrollTop/ph2)+1; var np2=Math.ceil((r.scrollHeight||1)/ph2); if(np2<1){ np2=1; } if(pg2>np2){ pg2=np2; }
+  $("pgText").innerHTML="第 "+(cur+1)+" / "+chapters.length+" 章 · 第 "+pg2+" / "+np2+" 页 · "+pct2+"%";
+  $("pgBar").style.width=pct2+"%";
+}
+function markToc(){
+  var i,el;
+  for(i=0;i<chapters.length;i++){ el=$("toc"+i); if(el){ el.className=(i===cur)?"item on":"item"; } }
+}
+function buildToc(){
+  var box=$("toc"); box.innerHTML="";
+  if(currentType === "comic"){
+    var d=document.createElement("div"); d.className="tip";
+    d.innerHTML="漫画模式没有章节目录，右侧/底部滚动阅读。";
+    box.appendChild(d);
+    return;
+  }
+  var i;
+  for(i=0;i<chapters.length;i++){
+    var el=document.createElement("div"); el.className="item"; el.id="toc"+i;
+    el.setAttribute("onclick", "goCh(" + i + ")");
+    el.innerHTML=esc(chapters[i].title);
+    box.appendChild(el);
+  }
+}
+function visibleText(){
+  if(currentType === "comic"){ return "漫画页"; }
+  var ps=$("content").getElementsByTagName("p");
+  var top=$("reader").scrollTop,i;
+  for(i=0;i<ps.length;i++){ if(ps[i].offsetTop+ps[i].offsetHeight>top){ return ps[i].innerHTML.substring(0,30); } }
+  return "";
+}
+function addBookmark(){
+  if(!bookKey){ toast("请先打开内容"); return; }
+  var st=loadState();
+  var title = currentType==="comic" ? ("漫画 " + Math.round(ratio()*100) + "%") : chapters[cur].title;
+  st.bookmarks.push({ch:cur, ratio:ratio(), title:title, text:visibleText()});
+  if(currentType !== "comic"){ st.bookmarks.sort(function(a,b){ return a.ch-b.ch; }); }
+  mset(sKey(), JSON.stringify(st));
+  libUpdate(); buildBookmarks(); switchTab("bm"); toast("已添加书签");
+}
+function buildBookmarks(){
+  var box=$("bms"); box.innerHTML=""; if(!bookKey){ return; }
+  var st=loadState(),i,bm;
+  if(st.bookmarks.length===0){ var t=document.createElement("div"); t.className="tip"; t.innerHTML="暂无书签，阅读时点击底部「加书签」按钮即可记录当前位置"; box.appendChild(t); return; }
+  for(i=0;i<st.bookmarks.length;i++){
+    bm=st.bookmarks[i];
+    var d=document.createElement("div"); d.className="item";
+    var a=document.createElement("div"); a.setAttribute("onclick", "goBm(" + i + ")"); a.innerHTML=esc(bm.title);
+    var b=document.createElement("div"); b.className="bmSub"; b.innerHTML=esc(bm.text);
+    var c=document.createElement("div"); c.className="bmBtns";
+    var s1=document.createElement("span"); s1.setAttribute("onclick", "goBm(" + i + ")"); s1.innerHTML="跳转";
+    var s2=document.createElement("span"); s2.setAttribute("onclick", "delBm(" + i + ")"); s2.innerHTML="删除";
+    c.appendChild(s1); c.appendChild(s2); d.appendChild(a); d.appendChild(b); d.appendChild(c);
+    box.appendChild(d);
+  }
+}
+function goBm(i){
+  var st=loadState(); var bm=st.bookmarks[i]; if(!bm){ return; }
+  if(currentType === "comic"){
+    var c=$("comicReader");
+    c.scrollTop = (c.scrollHeight - c.clientHeight) * (bm.ratio||0);
+    updateBar();
+  }else{
+    render(bm.ch, bm.ratio);
+  }
+}
+function delBm(i){ var st=loadState(); st.bookmarks.splice(i,1); mset(sKey(), JSON.stringify(st)); buildBookmarks(); }
+function switchTab(name){
+  curTab=name;
+  $("tabToc").className=(name==="toc")?"tab on":"tab";
+  $("tabBm").className=(name==="bm")?"tab on":"tab";
+  $("tabSet").className=(name==="set")?"tab on":"tab";
+  $("paneToc").style.display=(name==="toc")?"block":"none";
+  $("paneBm").style.display=(name==="bm")?"block":"none";
+  $("paneSet").style.display=(name==="set")?"block":"none";
+  $("side").style.display="flex";
+}
+function openSideTab(name){
+  if($("side").style.display==="flex" && curTab===name){ $("side").style.display="none"; }
+  else{ switchTab(name); }
+}
+function toast(msg){ var t=$("toast"); t.innerHTML=msg; t.style.display="block"; setTimeout(function(){ t.style.display="none"; },2200); }
+
+document.onkeydown=function(e){
+  e = e || window.event;
+  if(!e || !e.keyCode){ return; }
+  if($("welcome").style.display!=="none"){ return; }
+  var k=e.keyCode, sh=e.shiftKey;
+  if(k===37){ if(sh && currentType!=="comic"){ prevCh(); }else{ prevPage(); } e.returnValue=false; return false; }
+  else if(k===39){ if(sh && currentType!=="comic"){ nextCh(); }else{ nextPage(); } e.returnValue=false; return false; }
+  else if(k===32 || k===34 || k===40){ nextPage(); e.returnValue=false; return false; }
+  else if(k===33 || k===38){ prevPage(); e.returnValue=false; return false; }
+};
+
+/* 手机左右滑：小说翻页；漫画上下滚为主，左右滑也轻微翻屏 */
+var touchX=0, touchY=0, touchT=0;
+document.addEventListener("touchstart", function(e){
+  if($("welcome").style.display!=="none"){ return; }
+  if(e.touches.length!==1){ return; }
+  touchX = e.touches[0].clientX;
+  touchY = e.touches[0].clientY;
+  touchT = Date.now();
+}, {passive:true});
+document.addEventListener("touchend", function(e){
+  if($("welcome").style.display!=="none"){ return; }
+  if(!e.changedTouches || e.changedTouches.length===0){ return; }
+  var dx = e.changedTouches[0].clientX - touchX;
+  var dy = e.changedTouches[0].clientY - touchY;
+  var dt = Date.now() - touchT;
+  if(dt > 600){ return; }
+  if(Math.abs(dx) < 60){ return; }
+  if(Math.abs(dx) < Math.abs(dy)*1.5){ return; }
+  if(dx < 0){ nextPage(); }
+  else{ prevPage(); }
+}, {passive:true});
+
+document.body.ondragover=function(e){ e.preventDefault(); };
+document.body.ondrop=function(e){
+  e.preventDefault();
+  try{
+    var fs=e.dataTransfer.files;
+    if(fs && fs.length>0){
+      var arr=[];
+      for(var i=0;i<fs.length;i++){ arr.push(fs[i]); }
+      if(arr.length > 1 && arr.every(function(f){ return IMG_RE.test(f.name); })){
+        showComicFiles(arr, null, "漫画_" + arr.length + "张_" + Date.now());
+      }else{
+        var chain = Promise.resolve();
+        arr.forEach(function(f){
+          chain = chain.then(function(){ openFileByFile(f, null); });
+        });
+      }
+    }
+  }catch(err){}
+};
+window.onbeforeunload=function(){ saveState(); };
+window.onresize=function(){
+  if(!settings){ return; }
+  applySettings(); layoutFix();
+  if(saveTimer){ clearTimeout(saveTimer); }
+  saveTimer=setTimeout(function(){ saveState(); updateBar(); },300);
+};
+window.onload=function(){
+  openDB().then(function(db){ idb = db; });
+  settings=loadSettings(); applySettings();
+  lastPath=mget("nr_last")||"";
+  buildLibrary();
+  $("reader").onscroll=function(){
+    if(saveTimer){ clearTimeout(saveTimer); }
+    saveTimer=setTimeout(function(){ saveState(); updateBar(); },400);
+  };
+  $("comicReader").onscroll=function(){
+    if(saveTimer){ clearTimeout(saveTimer); }
+    saveTimer=setTimeout(function(){ saveState(); updateBar(); },400);
+  };
+};
+</script>
+</body>
+</html>
