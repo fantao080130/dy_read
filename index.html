@@ -23,7 +23,6 @@
   --panel:rgba(255,255,255,0.32);
   --panel-strong:rgba(255,255,255,0.52);
   --line:rgba(0,0,0,0.10);
-  --radius:16px;
   --ease:cubic-bezier(.22,.61,.36,1);
 }
 html, body { height:100%; font-family:"Microsoft YaHei","PingFang SC","SimSun",sans-serif; overflow:hidden; -webkit-text-size-adjust:100%; }
@@ -80,8 +79,15 @@ button:active { transform:translateY(0); }
 #bmBtn { background:var(--accent); color:#fff; border-color:var(--accent); }
 #bmBtn:hover { background:#c94e20; }
 
+/* 侧栏 + 遮罩 */
+#sideMask {
+  position:fixed; left:0; top:0; width:100%; height:100%;
+  background:rgba(0,0,0,0.32);
+  z-index:15; display:none;
+}
+#sideMask.show { display:block; }
 #side {
-  width:320px; max-width:36%; display:none; flex-direction:column;
+  width:220px; max-width:32%; display:none; flex-direction:column;
   background:var(--panel-strong);
   backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
   border-right:1px solid var(--line);
@@ -189,35 +195,23 @@ mark { background:rgba(255,200,0,0.45); color:inherit; padding:0 2px; border-rad
 body.t_night ::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.18); background-clip:content-box; }
 
 @media (max-width: 720px) {
-  #top {
-    height:50px;
-    padding:0 10px;
-    padding-top:env(safe-area-inset-top);
-    gap:6px;
-  }
+  #top { height:50px; padding:0 10px; padding-top:env(safe-area-inset-top); gap:6px; }
   #logo { font-size:16px; margin-right:4px; }
   #bookName { display:none; }
   #top button { padding:5px 9px; font-size:12px; margin-right:0; }
 
-  #bottom {
-    height:54px;
-    padding:0 6px;
-    padding-bottom:env(safe-area-inset-bottom);
-    gap:4px;
-    overflow-x:auto;
-    scrollbar-width:none;
-  }
+  #bottom { height:54px; padding:0 6px; padding-bottom:env(safe-area-inset-bottom); gap:4px; overflow-x:auto; scrollbar-width:none; }
   #bottom::-webkit-scrollbar { display:none; }
   #bottom button { padding:5px 8px; font-size:12px; margin-right:0; }
   #bottom button:nth-child(n) { display:inline-flex; }
   #pgWrap { display:none; }
-  #pgText {
-    font-size:11px; margin:0 4px; max-width:26vw;
-    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-  }
+  #pgText { font-size:11px; margin:0 4px; max-width:26vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
   #wrap { top:50px; bottom:54px; }
-  #side { position:absolute; left:0; top:0; bottom:0; width:88%; max-width:none; box-shadow:8px 0 30px rgba(0,0,0,0.18); }
+  #side { position:absolute; left:0; top:0; bottom:0; width:42%; max-width:190px; box-shadow:6px 0 20px rgba(0,0,0,0.16); }
+  #tabs { height:42px; }
+  .tab { font-size:11px; line-height:42px; }
+
   #reader { padding:14px 10px 40px; }
   #content { padding:20px 16px 36px; border-radius:12px; font-size:clamp(16px, 4.6vw, 20px); line-height:1.85; }
   #comicReader { padding:10px 6px 40px; }
@@ -248,6 +242,7 @@ body.t_night ::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.18); back
 </div>
 
 <div id="wrap">
+  <div id="sideMask" onclick="closeSide()"></div>
   <div id="side">
     <div id="tabs">
       <div class="tab on" id="tabToc" onclick="switchTab('toc')">目录</div>
@@ -282,7 +277,7 @@ body.t_night ::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.18); back
       <div class="setRow"><span>朗读语速</span><div><span class="sv" id="ttsV"></span><button onclick="ttsRateStep(-0.1)">－</button><button onclick="ttsRateStep(0.1)">＋</button></div></div>
 
       <div class="setRow"><span>朗读音色</span><div>
-        <select id="voiceSel" onchange="setVoice(this.value)" style="max-width:170px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:12px;">
+        <select id="voiceSel" onchange="setVoice(this.value)" style="max-width:120px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:12px;">
           <option value="auto">自动中文</option>
         </select>
       </div></div>
@@ -401,7 +396,7 @@ function idbPut(store, key, val){ return new Promise(function(resolve){ if(!idb)
 function idbGet(store, key){ return new Promise(function(resolve){ if(!idb){ resolve(null); return; } try{ var tx=idb.transaction(store,"readonly"); var req=tx.objectStore(store).get(key); req.onsuccess=function(){ resolve(req.result||null); }; req.onerror=function(){ resolve(null); }; }catch(e){ resolve(null); } }); }
 function idbDel(store, key){ return new Promise(function(resolve){ if(!idb){ resolve(false); return; } try{ var tx=idb.transaction(store,"readwrite"); tx.objectStore(store).delete(key); tx.oncomplete=function(){ resolve(true); }; tx.onerror=function(){ resolve(false); }; }catch(e){ resolve(false); } }); }
 
-/* Settings */
+/* 设置 */
 function defSettings(){ return {fs:3.2, lh:1.9, theme:"sepia", w:70, ttsRate:1.0, ttsFloat:false, autoSec:8, font:"default", bg:"", voice:""}; }
 function loadSettings(){
   var o=null; try{ o=JSON.parse(mget("nr_settings")); }catch(e){}
@@ -450,7 +445,7 @@ function setFont(f){ settings.font=f; applySettings(); }
 function pickBgImage(e){ var f=e.target.files&&e.target.files[0]; if(!f){ return; } var fr=new FileReader(); fr.onload=function(ev){ try{ settings.bg=ev.target.result; try{ localStorage.setItem("nr_bg_img", settings.bg); }catch(err){ toast("背景图太大，存不进本地"); } applySettings(); toast("背景图已设置"); }catch(err){ toast("设置背景失败"); } }; fr.readAsDataURL(f); e.target.value=""; }
 function clearBgImage(){ settings.bg=""; try{ localStorage.removeItem("nr_bg_img"); }catch(e){} applySettings(); toast("已清除背景图"); }
 
-/* 阅读时长 */
+/* 时长 */
 function addReadSeconds(sec){ if(sec<=0){ return; } var total=parseInt(mget("nr_total_sec")||"0",10)+sec; mset("nr_total_sec",String(total)); var day=new Date().toISOString().slice(0,10); var map={}; try{ map=JSON.parse(mget("nr_day_sec")||"{}"); }catch(e){ map={}; } map[day]=(map[day]||0)+sec; mset("nr_day_sec",JSON.stringify(map)); }
 function fmtSec(s){ s=Math.floor(s); var h=Math.floor(s/3600), m=Math.floor((s%3600)/60), sec=s%60; if(h>0){ return h+"小时"+m+"分"; } if(m>0){ return m+"分"+sec+"秒"; } return sec+"秒"; }
 function refreshTimeStat(){ var total=parseInt(mget("nr_total_sec")||"0",10); var day=new Date().toISOString().slice(0,10); var map={}; try{ map=JSON.parse(mget("nr_day_sec")||"{}"); }catch(e){ map={}; } var today=map[day]||0; var el=$("timeStat"); if(el){ el.innerHTML="今日阅读 "+fmtSec(today)+" · 累计 "+fmtSec(total); } }
@@ -536,7 +531,7 @@ function ttsSpeakNext(){
 /* 自动翻页 */
 function toggleAuto(force){ autoOn=(force===true)?true:!autoOn; if(autoTimer){ clearInterval(autoTimer); autoTimer=null; } if(autoOn){ autoTimer=setInterval(function(){ if($("welcome").style.display==="none"){ nextPage(); } }, settings.autoSec*1000); toast("自动翻页已开启（"+settings.autoSec+"秒）"); }else{ toast("自动翻页已关闭"); } }
 
-/* 状态/书架 */
+/* 进度 / 书架 */
 function sKey(){ return "nr_s_"+bookKey; }
 function loadState(){ var o=null; try{ o=JSON.parse(mget(sKey())); }catch(e){} if(!o){ o={}; } if(!o.bookmarks){ o.bookmarks=[]; } if(!o.notes){ o.notes=[]; } return o; }
 function activeScroll(){ return currentType==="comic" ? $("comicReader") : $("reader"); }
@@ -611,7 +606,7 @@ function delLibBookByKey(key){
   var a=libGet(); a=a.filter(function(x){ return x.key!==key; }); libSet(a);
   idbDel("handles", key); idbDel("covers", key); buildLibrary();
 }
-function goLib(){ ttsStop(); toggleAuto(false); saveState(); buildLibrary(); $("welcome").style.display="block"; $("bottom").style.display="none"; layoutFix(); }
+function goLib(){ ttsStop(); toggleAuto(false); saveState(); buildLibrary(); $("welcome").style.display="block"; $("bottom").style.display="none"; layoutFix(); closeSide(); }
 
 /* 导入导出 */
 function exportData(){
@@ -905,6 +900,10 @@ function clearSearchHighlight(){ var ps=$("content").getElementsByTagName("p"), 
 function clearSearch(){ $("searchInput").value=""; $("searchResults").innerHTML=""; clearSearchHighlight(); }
 
 /* 侧栏 */
+function closeSide(){
+  $("side").style.display="none";
+  $("sideMask").classList.remove("show");
+}
 function switchTab(name){
   curTab=name; var names=["toc","search","bm","note","set"], i;
   for(i=0;i<names.length;i++){
@@ -912,10 +911,14 @@ function switchTab(name){
     var p=$("pane"+n.charAt(0).toUpperCase()+n.slice(1)); if(p){ p.style.display=(name===n)?"block":"none"; }
   }
   $("side").style.display="flex";
+  $("sideMask").classList.add("show");
   if(name==="note"){ buildNotes(); }
   if(name==="set"){ refreshTimeStat(); refreshVoiceList(); }
 }
-function openSideTab(name){ if($("side").style.display==="flex" && curTab===name){ $("side").style.display="none"; } else{ switchTab(name); } }
+function openSideTab(name){
+  if($("side").style.display==="flex" && curTab===name){ closeSide(); }
+  else{ switchTab(name); }
+}
 
 /* 键盘/手势/拖拽 */
 document.onkeydown=function(e){
@@ -964,7 +967,7 @@ window.onload=function(){
   $("comicReader").onscroll=function(){ if(saveTimer){ clearTimeout(saveTimer); } saveTimer=setTimeout(function(){ saveState(); updateBar(); },400); };
 };
 
-/* 更稳的 SW 注册 */
+/* 稳一点的 SW 注册 */
 (function registerSW(){
   if(!("serviceWorker" in navigator)){ return; }
   navigator.serviceWorker.register("./service-worker.js", { scope: "./" })
