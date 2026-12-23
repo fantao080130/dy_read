@@ -196,6 +196,7 @@ mark { background:rgba(255,200,0,0.45); color:inherit; padding:0 2px; border-rad
 ::-webkit-scrollbar-thumb:hover { background:rgba(0,0,0,0.30); background-clip:content-box; }
 body.t_night ::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.18); background-clip:content-box; }
 
+/* 手机端：底部抽屉 + 两列设置网格 */
 @media (max-width: 720px) {
   #top { height:50px; padding:0 10px; padding-top:env(safe-area-inset-top); gap:6px; }
   #logo { font-size:16px; margin-right:4px; }
@@ -210,23 +211,36 @@ body.t_night ::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.18); back
   #pgText { font-size:11px; margin:0 4px; max-width:24vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
   #wrap { top:50px; bottom:54px; }
-  #sideMask.show { display:block; }
+
   #side {
     position:fixed; left:0; right:0; top:auto; bottom:0; width:100%; max-width:none;
-    max-height:62vh; border-right:none; border-top:1px solid var(--line);
+    height:60vh; max-height:60vh;
+    border-right:none; border-top:1px solid var(--line);
     border-radius:18px 18px 0 0;
     box-shadow:0 -10px 40px rgba(0,0,0,0.25);
     animation:drawerIn .22s var(--ease);
     z-index:20;
   }
   @keyframes drawerIn { from { opacity:0; transform:translateY(24px); } to { opacity:1; transform:translateY(0); } }
-  #tabs { height:42px; }
-  .tab { font-size:12px; line-height:42px; }
 
-  .setRow { padding:9px 12px; font-size:13px; gap:6px; }
-  .setRow button { padding:4px 9px; font-size:12px; }
-  .sv { font-size:13px; min-width:36px; }
+  #tabs { height:44px; }
+  .tab { font-size:13px; line-height:44px; }
+
+  #paneSet {
+    padding:8px 10px 20px;
+  }
+  .setRow {
+    padding:8px 10px;
+    font-size:13px;
+    gap:6px;
+    min-height:44px;
+  }
+  .setRow > span { white-space:nowrap; min-width:56px; }
+  .setRow button { padding:4px 10px; font-size:12px; }
+  .sv { font-size:13px; min-width:38px; }
   .setRow select { max-width:120px !important; font-size:12px; }
+  #themeRow { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; padding:8px 10px; }
+  .sw { width:auto; margin:0; height:38px; line-height:38px; font-size:12px; }
 
   #reader { padding:14px 10px 40px; }
   #content { padding:20px 16px 36px; border-radius:12px; font-size:clamp(16px, 4.6vw, 20px); line-height:1.85; }
