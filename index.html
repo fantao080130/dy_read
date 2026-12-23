@@ -79,15 +79,15 @@ button:active { transform:translateY(0); }
 #bmBtn { background:var(--accent); color:#fff; border-color:var(--accent); }
 #bmBtn:hover { background:#c94e20; }
 
-/* 侧栏 + 遮罩 */
+/* 侧栏/抽屉 + 遮罩 */
 #sideMask {
   position:fixed; left:0; top:0; width:100%; height:100%;
-  background:rgba(0,0,0,0.32);
+  background:rgba(0,0,0,0.35);
   z-index:15; display:none;
 }
 #sideMask.show { display:block; }
 #side {
-  width:220px; max-width:32%; display:none; flex-direction:column;
+  width:260px; max-width:36%; display:none; flex-direction:column;
   background:var(--panel-strong);
   backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
   border-right:1px solid var(--line);
@@ -108,8 +108,10 @@ button:active { transform:translateY(0); }
 .bmBtns span { font-size:12px; color:var(--accent); margin-right:14px; cursor:pointer; }
 
 .setRow { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; border-bottom:1px dashed var(--line); font-size:13px; gap:6px; }
-.setRow button { margin:0 0 0 6px; padding:4px 10px; font-size:12px; }
-.sv { font-size:13px; font-weight:700; color:var(--accent); margin-right:8px; min-width:42px; text-align:right; }
+.setRow > span { white-space:nowrap; flex-shrink:0; }
+.setRow > div { display:flex; align-items:center; gap:4px; flex-shrink:0; }
+.setRow button { margin:0; padding:4px 9px; font-size:12px; }
+.sv { font-size:13px; font-weight:700; color:var(--accent); margin-right:4px; min-width:40px; text-align:right; }
 .setLabel { padding:12px 14px 6px; font-size:12px; opacity:0.6; }
 
 #themeRow { padding:6px 10px; }
@@ -205,12 +207,26 @@ body.t_night ::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.18); back
   #bottom button { padding:5px 8px; font-size:12px; margin-right:0; }
   #bottom button:nth-child(n) { display:inline-flex; }
   #pgWrap { display:none; }
-  #pgText { font-size:11px; margin:0 4px; max-width:26vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #pgText { font-size:11px; margin:0 4px; max-width:24vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
   #wrap { top:50px; bottom:54px; }
-  #side { position:absolute; left:0; top:0; bottom:0; width:42%; max-width:190px; box-shadow:6px 0 20px rgba(0,0,0,0.16); }
+  #sideMask.show { display:block; }
+  #side {
+    position:fixed; left:0; right:0; top:auto; bottom:0; width:100%; max-width:none;
+    max-height:62vh; border-right:none; border-top:1px solid var(--line);
+    border-radius:18px 18px 0 0;
+    box-shadow:0 -10px 40px rgba(0,0,0,0.25);
+    animation:drawerIn .22s var(--ease);
+    z-index:20;
+  }
+  @keyframes drawerIn { from { opacity:0; transform:translateY(24px); } to { opacity:1; transform:translateY(0); } }
   #tabs { height:42px; }
-  .tab { font-size:11px; line-height:42px; }
+  .tab { font-size:12px; line-height:42px; }
+
+  .setRow { padding:9px 12px; font-size:13px; gap:6px; }
+  .setRow button { padding:4px 9px; font-size:12px; }
+  .sv { font-size:13px; min-width:36px; }
+  .setRow select { max-width:120px !important; font-size:12px; }
 
   #reader { padding:14px 10px 40px; }
   #content { padding:20px 16px 36px; border-radius:12px; font-size:clamp(16px, 4.6vw, 20px); line-height:1.85; }
@@ -274,10 +290,10 @@ body.t_night ::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.18); back
       <div class="setRow"><span>字号</span><div><span class="sv" id="fsV"></span><button onclick="fsStep(-0.2)">－</button><button onclick="fsStep(0.2)">＋</button></div></div>
       <div class="setRow"><span>行距</span><div><span class="sv" id="lhV"></span><button onclick="lhStep(-0.1)">－</button><button onclick="lhStep(0.1)">＋</button></div></div>
       <div class="setRow"><span>页宽</span><div><span class="sv" id="wV"></span><button onclick="wStep(-5)">－</button><button onclick="wStep(5)">＋</button></div></div>
-      <div class="setRow"><span>朗读语速</span><div><span class="sv" id="ttsV"></span><button onclick="ttsRateStep(-0.1)">－</button><button onclick="ttsRateStep(0.1)">＋</button></div></div>
+      <div class="setRow"><span>语速</span><div><span class="sv" id="ttsV"></span><button onclick="ttsRateStep(-0.1)">－</button><button onclick="ttsRateStep(0.1)">＋</button></div></div>
 
-      <div class="setRow"><span>朗读音色</span><div>
-        <select id="voiceSel" onchange="setVoice(this.value)" style="max-width:120px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:12px;">
+      <div class="setRow"><span>音色</span><div>
+        <select id="voiceSel" onchange="setVoice(this.value)" style="max-width:130px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:12px;">
           <option value="auto">自动中文</option>
         </select>
       </div></div>
@@ -286,7 +302,7 @@ body.t_night ::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.18); back
       <div class="setRow"><span>自动翻页</span><div><span class="sv" id="autoV"></span><button onclick="autoStep(-1)">－</button><button onclick="autoStep(1)">＋</button><button onclick="toggleAuto()">开关</button></div></div>
 
       <div class="setRow"><span>字体</span><div>
-        <select id="fontSel" onchange="setFont(this.value)" style="padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:12px;">
+        <select id="fontSel" onchange="setFont(this.value)" style="max-width:110px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:12px;">
           <option value="default">默认雅黑</option>
           <option value="simsun">宋体</option>
           <option value="kaiti">楷体</option>
@@ -295,16 +311,16 @@ body.t_night ::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.18); back
       </div></div>
 
       <div class="setRow"><span>背景图</span><div>
-        <button onclick="$('bgFile').click()">选择图片</button>
+        <button onclick="$('bgFile').click()">选择</button>
         <button onclick="clearBgImage()">清除</button>
       </div></div>
 
-      <div class="setRow"><span>有声阅读</span><div><button onclick="toggleTtsFloat(true)">显示悬浮按钮</button></div></div>
+      <div class="setRow"><span>有声</span><div><button onclick="toggleTtsFloat(true)">显示悬浮</button></div></div>
 
       <div class="setLabel">数据备份</div>
-      <div class="setRow"><span>书架与笔记</span><div>
-        <button onclick="exportData()">导出JSON</button>
-        <button onclick="$('importFile').click()">导入JSON</button>
+      <div class="setRow"><span>备份</span><div>
+        <button onclick="exportData()">导出</button>
+        <button onclick="$('importFile').click()">导入</button>
       </div></div>
 
       <div class="setLabel">阅读主题</div>
@@ -423,7 +439,7 @@ function applySettings(){
   if(window.innerWidth<=720){ content.style.fontSize="clamp(16px, "+(settings.fs*1.35)+"vw, 22px)"; content.style.maxWidth="100%"; }
   else{ content.style.fontSize="clamp(16px, "+(settings.fs*0.65)+"vw, "+Math.round(vh*settings.fs/100)+"px)"; content.style.maxWidth=settings.w<=70?"760px":(settings.w<=85?"920px":"1200px"); }
   content.style.lineHeight=""+settings.lh;
-  $("setInfo").innerHTML="字号档位 "+settings.fs+" · 页宽档位 "+settings.w+"%";
+  $("setInfo").innerHTML="字号 "+settings.fs+" · 页宽 "+settings.w+"%";
   var fv=$("fsV"); if(fv) fv.innerHTML=settings.fs;
   var lv=$("lhV"); if(lv) lv.innerHTML=settings.lh;
   var wv=$("wV"); if(wv) wv.innerHTML=settings.w+"%";
@@ -448,7 +464,7 @@ function clearBgImage(){ settings.bg=""; try{ localStorage.removeItem("nr_bg_img
 /* 时长 */
 function addReadSeconds(sec){ if(sec<=0){ return; } var total=parseInt(mget("nr_total_sec")||"0",10)+sec; mset("nr_total_sec",String(total)); var day=new Date().toISOString().slice(0,10); var map={}; try{ map=JSON.parse(mget("nr_day_sec")||"{}"); }catch(e){ map={}; } map[day]=(map[day]||0)+sec; mset("nr_day_sec",JSON.stringify(map)); }
 function fmtSec(s){ s=Math.floor(s); var h=Math.floor(s/3600), m=Math.floor((s%3600)/60), sec=s%60; if(h>0){ return h+"小时"+m+"分"; } if(m>0){ return m+"分"+sec+"秒"; } return sec+"秒"; }
-function refreshTimeStat(){ var total=parseInt(mget("nr_total_sec")||"0",10); var day=new Date().toISOString().slice(0,10); var map={}; try{ map=JSON.parse(mget("nr_day_sec")||"{}"); }catch(e){ map={}; } var today=map[day]||0; var el=$("timeStat"); if(el){ el.innerHTML="今日阅读 "+fmtSec(today)+" · 累计 "+fmtSec(total); } }
+function refreshTimeStat(){ var total=parseInt(mget("nr_total_sec")||"0",10); var day=new Date().toISOString().slice(0,10); var map={}; try{ map=JSON.parse(mget("nr_day_sec")||"{}"); }catch(e){ map={}; } var today=map[day]||0; var el=$("timeStat"); if(el){ el.innerHTML="今日 "+fmtSec(today)+" · 累计 "+fmtSec(total); } }
 setInterval(function(){ if($("welcome").style.display==="none"){ addReadSeconds(1); refreshTimeStat(); } },1000);
 
 /* TTS */
@@ -514,15 +530,40 @@ function ttsSpeakNext(){
   window.speechSynthesis.speak(u); ttsUpdateMediaSession();
 }
 
-/* 悬浮按钮拖动 */
+/* 悬浮按钮：拖动阈值加大，点击更稳 */
 (function initTtsDrag(){
   var el=null, dragging=false, moved=false, startX=0, startY=0, origL=0, origT=0;
+  var DRAG_THRESHOLD=10;
   function clamp(){ var w=el.offsetWidth, h=el.offsetHeight; var vw=window.innerWidth, vh=window.innerHeight; var l=Math.max(8, Math.min(vw-w-8, parseFloat(el.style.left||0))); var t=Math.max(8, Math.min(vh-h-8, parseFloat(el.style.top||0))); el.style.left=l+"px"; el.style.top=t+"px"; }
   window.addEventListener("load", function(){
     el=$("ttsFloat"); if(!el){ return; }
-    el.addEventListener("pointerdown", function(e){ dragging=true; moved=false; startX=e.clientX; startY=e.clientY; var rect=el.getBoundingClientRect(); origL=rect.left; origT=rect.top; try{ el.setPointerCapture(e.pointerId); }catch(err){} });
-    el.addEventListener("pointermove", function(e){ if(!dragging){ return; } var dx=e.clientX-startX, dy=e.clientY-startY; if(Math.abs(dx)>5||Math.abs(dy)>5){ moved=true; } el.style.left=(origL+dx)+"px"; el.style.top=(origT+dy)+"px"; clamp(); });
-    el.addEventListener("pointerup", function(){ dragging=false; if(!moved){ if(!el.classList.contains("expanded")){ el.classList.add("expanded"); if(!ttsPlaying){ ttsStartFromCurrent(); } }else{ ttsTogglePlay(); } } });
+    el.addEventListener("pointerdown", function(e){
+      dragging=true; moved=false;
+      startX=e.clientX; startY=e.clientY;
+      var rect=el.getBoundingClientRect(); origL=rect.left; origT=rect.top;
+      try{ el.setPointerCapture(e.pointerId); }catch(err){}
+    });
+    el.addEventListener("pointermove", function(e){
+      if(!dragging){ return; }
+      var dx=e.clientX-startX, dy=e.clientY-startY;
+      if(!moved && Math.abs(dx)<DRAG_THRESHOLD && Math.abs(dy)<DRAG_THRESHOLD){ return; }
+      moved=true;
+      el.style.left=(origL+dx)+"px"; el.style.top=(origT+dy)+"px";
+      clamp();
+    });
+    el.addEventListener("pointerup", function(e){
+      dragging=false;
+      if(!moved){
+        e.stopPropagation();
+        if(!el.classList.contains("expanded")){
+          el.classList.add("expanded");
+          if(!ttsPlaying){ ttsStartFromCurrent(); }
+        }else{
+          if(e.target && e.target.closest && e.target.closest(".tts-mini")){ return; }
+          ttsTogglePlay();
+        }
+      }
+    });
     el.addEventListener("pointercancel", function(){ dragging=false; });
     window.addEventListener("resize", clamp);
   });
@@ -531,7 +572,7 @@ function ttsSpeakNext(){
 /* 自动翻页 */
 function toggleAuto(force){ autoOn=(force===true)?true:!autoOn; if(autoTimer){ clearInterval(autoTimer); autoTimer=null; } if(autoOn){ autoTimer=setInterval(function(){ if($("welcome").style.display==="none"){ nextPage(); } }, settings.autoSec*1000); toast("自动翻页已开启（"+settings.autoSec+"秒）"); }else{ toast("自动翻页已关闭"); } }
 
-/* 进度 / 书架 */
+/* 进度/书架 */
 function sKey(){ return "nr_s_"+bookKey; }
 function loadState(){ var o=null; try{ o=JSON.parse(mget(sKey())); }catch(e){} if(!o){ o={}; } if(!o.bookmarks){ o.bookmarks=[]; } if(!o.notes){ o.notes=[]; } return o; }
 function activeScroll(){ return currentType==="comic" ? $("comicReader") : $("reader"); }
@@ -564,7 +605,7 @@ $("coverFile").onchange=function(e){
   fr.readAsDataURL(f); e.target.value="";
 };
 
-/* 书架渲染 */
+/* 书架 */
 function buildLibrary(){
   var box=$("libGrid"); box.innerHTML="";
   var all=libGet();
@@ -625,7 +666,7 @@ function importData(e){
   fr.readAsText(f); e.target.value="";
 }
 
-/* 文本 / CSV */
+/* 文本/CSV */
 var chRe=/^\s*(第\s*[0-9０-９零〇一二三四五六七八九十百千万两]{1,12}\s*[章节回卷折幕篇]|序\s*章|楔\s*子|引\s*子|前\s*记|后\s*记|尾\s*声|终\s*章|番\s*外[传集]?|Chapter\s*[0-9]+)/i;
 function parseText(text){
   text=text.replace(/^\uFEFF/,""); var lines=text.split(/\r?\n/); paras=[]; chapters=[]; var i;
@@ -649,7 +690,7 @@ function parseCSV(text){
   if(chapters.length===0){ chapters.push({title:"正文", from:0}); }
 }
 
-/* 图片 / ZIP */
+/* 图片/ZIP */
 var IMG_RE=/\.(png|jpe?g|webp|gif|bmp|avif)$/i;
 var TXT_RE=/\.(txt|csv)$/i;
 function naturalCompare(a,b){ return a.localeCompare(b, undefined, {numeric:true, sensitivity:"base"}); }
@@ -817,10 +858,10 @@ function prevPage(){
 }
 function goCh(i){ if(currentType==="comic"){ return; } ttsStop(); saveState(); render(i,0); }
 function updateBar(){
-  if(currentType==="comic"){ var pct=barPct(); var c=$("comicReader"), ph=c.clientHeight||1; var pg=Math.floor(c.scrollTop/ph)+1; var np=Math.ceil((c.scrollHeight||1)/ph); if(np<1){ np=1; } if(pg>np){ pg=np; } $("pgText").innerHTML="漫画 · 第 "+pg+" / "+np+" 屏 · "+pct+"%"; $("pgBar").style.width=pct+"%"; return; }
+  if(currentType==="comic"){ var pct=barPct(); var c=$("comicReader"), ph=c.clientHeight||1; var pg=Math.floor(c.scrollTop/ph)+1; var np=Math.ceil((c.scrollHeight||1)/ph); if(np<1){ np=1; } if(pg>np){ pg=np; } $("pgText").innerHTML="漫画 "+pg+"/"+np+" · "+pct+"%"; $("pgBar").style.width=pct+"%"; return; }
   if(chapters.length===0){ $("pgText").innerHTML=""; $("pgBar").style.width="0%"; return; }
   var pct2=barPct(); var r=$("reader"), ph2=r.clientHeight||1; var pg2=Math.floor(r.scrollTop/ph2)+1; var np2=Math.ceil((r.scrollHeight||1)/ph2); if(np2<1){ np2=1; } if(pg2>np2){ pg2=np2; }
-  $("pgText").innerHTML="第 "+(cur+1)+" / "+chapters.length+" 章 · 第 "+pg2+" / "+np2+" 页 · "+pct2+"%"; $("pgBar").style.width=pct2+"%";
+  $("pgText").innerHTML=(cur+1)+"/"+chapters.length+" · "+pg2+"/"+np2+" · "+pct2+"%"; $("pgBar").style.width=pct2+"%";
 }
 function markToc(){ var i,el; for(i=0;i<chapters.length;i++){ el=$("toc"+i); if(el){ el.className=(i===cur)?"item on":"item"; } } }
 function buildToc(){
@@ -967,7 +1008,7 @@ window.onload=function(){
   $("comicReader").onscroll=function(){ if(saveTimer){ clearTimeout(saveTimer); } saveTimer=setTimeout(function(){ saveState(); updateBar(); },400); };
 };
 
-/* 稳一点的 SW 注册 */
+/* 更稳的 SW 注册 */
 (function registerSW(){
   if(!("serviceWorker" in navigator)){ return; }
   navigator.serviceWorker.register("./service-worker.js", { scope: "./" })
